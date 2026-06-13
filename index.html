@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#00c6ff,#0072ff);
+}
+
+.container{
+    width:420px;
+    background:white;
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.2);
+    text-align:center;
+}
+
+h1{
+    color:#0072ff;
+    margin-bottom:20px;
+}
+
+.search-box{
+    display:flex;
+    gap:10px;
+}
+
+input{
+    flex:1;
+    padding:12px;
+    border:2px solid #0072ff;
+    border-radius:10px;
+    outline:none;
+}
+
+button{
+    padding:12px 18px;
+    background:#0072ff;
+    color:white;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#0057cc;
+}
+
+.weather{
+    margin-top:25px;
+    text-align:left;
+}
+
+.weather h2{
+    text-align:center;
+    margin-bottom:15px;
+    color:#0072ff;
+}
+
+.weather p{
+    margin:8px 0;
+    font-size:17px;
+}
+
+.error{
+    color:red;
+    text-align:center;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌤 Weather App</h1>
+
+    <div class="search-box">
+        <input type="text" id="city" placeholder="Enter city name">
+        <button onclick="getWeather()">Search</button>
+    </div>
+
+    <div class="weather" id="weatherResult">
+        <p style="text-align:center;">Enter a city name.</p>
+    </div>
+</div>
+
+<script>
+
+async function getWeather(){
+
+    const city = document.getElementById("city").value.trim();
+
+    if(city === ""){
+        alert("Please enter a city name");
+        return;
+    }
+
+    try{
+
+        // Get city coordinates
+        const geoResponse = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`
+        );
+
+        const geoData = await geoResponse.json();
+
+        if(!geoData.results){
+            document.getElementById("weatherResult").innerHTML =
+            `<p class="error">City not found!</p>`;
+            return;
+        }
+
+        const place = geoData.results[0];
+
+        // Get weather
+        const weatherResponse = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`
+        );
+
+        const weatherData = await weatherResponse.json();
+
+        document.getElementById("weatherResult").innerHTML = `
+            <h2>${place.name}, ${place.country}</h2>
+
+            <p>🌡 Temperature: ${weatherData.current.temperature_2m} °C</p>
+
+            <p>💧 Humidity: ${weatherData.current.relative_humidity_2m}%</p>
+
+            <p>🌬 Wind Speed: ${weatherData.current.wind_speed_10m} km/h</p>
+
+            <p>📍 Latitude: ${place.latitude}</p>
+
+            <p>📍 Longitude: ${place.longitude}</p>
+        `;
+
+    }
+    catch(error){
+
+        document.getElementById("weatherResult").innerHTML =
+        `<p class="error">Failed to fetch weather data.</p>`;
+
+        console.log(error);
+    }
+}
+
+</script>
+
+</body>
+</html>
